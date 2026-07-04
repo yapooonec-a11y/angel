@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>yfap.mvm — dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Lucida Console", Monaco, monospace, sans-serif; font-size: 11px; }
+        body { background-color: #121318; color: #b4b8c4; }
+        .container { max-width: 850px; margin: 30px auto; padding: 0 10px; }
+        
+        header { background-color: #191b22; border-bottom: 2px solid #ce3b3b; display: flex; justify-content: space-between; align-items: center; padding: 10px 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .logo { font-weight: bold; font-size: 13px; text-transform: uppercase; color: #ffffff; letter-spacing: 0.5px; }
+        .logo span { color: #ce3b3b; }
+        
+        nav { display: flex; gap: 15px; }
+        nav button { background: none; border: none; color: #646878; text-transform: uppercase; cursor: pointer; padding: 5px 0; }
+        nav button:hover, nav button.active { color: #ffffff; border-bottom: 1px solid #ffffff; }
+        
+        .auth-block { display: flex; align-items: center; gap: 15px; color: #646878; }
+        .user-wrap { display: flex; align-items: center; gap: 5px; }
+        .badge-admin { color: #7a7e85; font-weight: bold; background: rgba(122, 126, 133, 0.1); padding: 1px 4px; border: 1px solid #56595e; font-size: 9px; text-transform: uppercase; }
+        .user-name { color: #ce3b3b; font-weight: bold; }
+        .online-count { color: #a2db34; font-weight: bold; }
+        
+        .btn-link { background: none; border: none; color: #ce3b3b; cursor: pointer; text-decoration: none; }
+        .btn-link:hover { color: #ffffff; }
+        .btn-buy { background-color: #ce3b3b; color: #fff; border: 1px solid #ea5252; padding: 5px 10px; cursor: pointer; text-transform: uppercase; font-weight: bold; }
+        .btn-buy:hover { background-color: #ea5252; }
+        .btn-download { background-color: #20232d; color: #a2db34; border: 1px solid #313644; padding: 5px 10px; text-decoration: none; font-weight: bold; text-transform: uppercase; }
+        .btn-download:hover { border-color: #a2db34; }
+
+        .box { background-color: #191b22; border: 1px solid #282b36; margin-bottom: 15px; }
+        .box-header { background-color: #20232d; padding: 7px 12px; font-weight: bold; color: #e2e4eb; text-transform: uppercase; border-bottom: 1px solid #282b36; letter-spacing: 0.5px; }
+        .box-body { padding: 12px; }
+        .space-top { margin-top: 15px; }
+        
+        .forum-row { padding: 12px 4px; border-bottom: 1px solid #20232d; cursor: pointer; }
+        .forum-row:last-child { border-bottom: none; }
+        .forum-row:hover .forum-title { color: #ce3b3b; }
+        .forum-title { font-weight: bold; color: #ffffff; }
+        .forum-info p { color: #525666; margin-top: 4px; }
+        
+        .chat-container { display: flex; flex-direction: column; gap: 8px; }
+        .chat-messages { background-color: #121318; border: 1px solid #282b36; height: 160px; padding: 8px; overflow-y: auto; }
+        .chat-line { margin-bottom: 6px; color: #d1d4dc; }
+        .chat-line span { color: #434756; }
+        .chat-line b { color: #ce3b3b; }
+        .chat-form { display: flex; gap: 6px; }
+        
+        input, textarea, select { background-color: #121318; border: 1px solid #282b36; color: #ffffff; padding: 6px; }
+        input:focus, textarea:focus, select:focus { border-color: #ce3b3b; outline: none; }
+        .chat-form input { flex-grow: 1; }
+        
+        button.action-btn { background-color: #20232d; border: 1px solid #282b36; color: #b4b8c4; padding: 6px 16px; cursor: pointer; }
+        button.action-btn:hover { border-color: #ce3b3b; color: #ffffff; }
+        
+        .cfg-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .cfg-table th { background-color: #20232d; padding: 8px 12px; color: #ffffff; text-transform: uppercase; }
+        .cfg-table td { padding: 10px 12px; border-bottom: 1px solid #20232d; }
+        
+        .page-content { display: none; }
+        .page-content.active-page { display: block; }
+        
+        .news-item { border-bottom: 1px solid #282b36; padding-bottom: 15px; margin-bottom: 15px; }
+        .news-item:last-child { border-bottom: none; }
+        .news-img { max-width: 100%; max-height: 250px; margin-top: 10px; border: 1px solid #282b36; display: block; }
+        
+        .ticket-item { background: #121318; border: 1px solid #282b36; padding: 10px; margin-bottom: 10px; }
+        .ticket-meta { display: flex; justify-content: space-between; color: #525666; margin-bottom: 5px; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.75); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { width: 340px; background: #191b22; border: 1px solid #282b36; }
+        .modal-content input { width: 100%; margin-bottom: 12px; }
+        .close-btn { float: right; cursor: pointer; color: #525666; }
+        .close-btn:hover { color: #ffffff; }
+        
+        .lock-screen { text-align: center; padding: 40px 20px; color: #646878; }
+        .price-tag { color: #a2db34; font-size: 14px; font-weight: bold; margin: 10px 0; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">yfap<span>.mvm</span></div>
+        <nav>
+            <button onclick="switchPage('forum')" id="nav-forum" class="active">[ forum ]</button>
+            <button onclick="switchPage('configs')" id="nav-configs">[ configs ]</button>
+        </nav>
+        <div class="auth-block">
+            <span class="online-block">online: <span class="online-count" id="onlineCount">1</span></span>
+            <div class="user-wrap" id="userArea">
+                <span id="userGreeting">guest</span>
+                <button class="btn-link" id="authBtn" onclick="openModal()">[ login ]</button>
+            </div>
+            <div id="subActions"></div>
+        </div>
+    </header>
+
+    <main class="container">
+        
+        <!-- СТРАНИЦА: ФОРУМ -->
+        <div id="page-forum" class="page-content active-page">
+            <section class="box">
+                <div class="box-header">board categories</div>
+                <div class="box-body">
+                    <div class="forum-row" onclick="switchPage('news')">
+                        <div class="forum-info">
+                            <span class="forum-title">news & updates</span>
+                            <p>changelogs, status and announcements.</p>
+                        </div>
+                    </div>
+                    <div class="forum-row" onclick="alert('Раздел в разработке')">
+                        <div class="forum-info">
+                            <span class="forum-title">general discussion</span>
+                            <p>talk about anything.</p>
+                        </div>
+                    </div>
+                    <div class="forum-row" onclick="switchPage('support')">
+                        <div class="forum-info">
+                            <span class="forum-title">support</span>
+                            <p>troubleshooting, HWID reset and media.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="box space-top">
+                <div class="box-header">shoutbox (chat)</div>
+                <div class="box-body chat-container">
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <form class="chat-form" onsubmit="sendChatMessage(event)">
+                        <input type="text" id="chatInput" placeholder="type your message..." autocomplete="off">
+                        <button type="submit" class="action-btn">[ send ]</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <!-- СТРАНИЦА: NEWS -->
+        <div id="page-news" class="page-content">
+            <button onclick="switchPage('forum')" class="btn-link" style="margin-bottom: 10px;">&lt; back to board</button>
+            
+            <section class="box" id="adminNewsFormBlock" style="display: none; margin-bottom: 15px;">
+                <div class="box-header">create update log (admin only)</div>
+                <div class="box-body">
+                    <form onsubmit="createNews(event)">
+                        <input type="text" id="newsTitle" placeholder="Update title" required style="width:100%; margin-bottom:10px;"><br>
+                        <textarea id="newsText" placeholder="Changelog text..." required style="width:100%; height:80px; margin-bottom:10px;"></textarea><br>
+                        <input type="file" id="newsImg" accept="image/*" style="margin-bottom:10px;"><br>
+                        <button type="submit" class="action-btn">[ post update ]</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="box">
+                <div class="box-header">news & updates</div>
+                <div class="box-body" id="newsContainer"></div>
+            </section>
+        </div>
+
+        <!-- СТРАНИЦА: SUPPORT (ТИКЕТЫ) -->
+        <div id="page-support" class="page-content">
+            <button onclick="switchPage('forum')" class="btn-link" style="margin-bottom: 10px;">&lt; back to board</button>
+            
+            <section class="box">
+                <div class="box-header">create new support ticket</div>
+                <div class="box-body">
+                    <form onsubmit="createTicket(event)">
+                        <select id="ticketType" style="width: 100%; margin-bottom: 10px;">
+                            <option value="HWID Reset Request">HWID Reset Request</option>
+                            <option value="Crash / Error Report">Crash / Error Report</option>
+                            <option value="Payment Issue">Payment Issue</option>
+                        </select>
+                        <textarea id="ticketDesc" placeholder="Describe your issue in detail..." required style="width: 100%; height: 70px; margin-bottom: 10px;"></textarea>
+                        <button type="submit" class="action-btn">[ submit ticket ]</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="box space-top">
+                <div class="box-header">active support tickets</div>
+                <div class="box-body" id="ticketsContainer"></div>
+            </section>
+        </div>
+
+        <!-- СТРАНИЦА: CONFIGS -->
+        <div id="page-configs" class="page-content">
+            <div id="configsLocked" class="box lock-screen" style="display: none;">
+                <h2>Access Denied</h2>
+                <p>You need an active subscription to view or upload configurations.</p>
+                <div class="price-tag">30 DAYS — 6$</div>
+                <button class="btn-buy" onclick="simulatePayment()">[ buy cheat via stripe/crypto ]</button>
+            </div>
+
+            <div id="configsUnlocked" style="display: none;">
+                <section class="box">
+                    <div class="box-header">upload configuration</div>
+                    <div class="box-body">
+                        <form id="configForm" onsubmit="uploadConfig(event)">
+                            <input type="text" id="cfgName" placeholder="config name" required style="width: 250px; margin-right: 10px;">
+                            <input type="text" id="cfgType" placeholder="type (legit/hvh)" required style="width: 150px; margin-right: 10px;">
+                            <button type="submit" class="action-btn">[ upload config ]</button>
+                        </form>
+                    </div>
+                </section>
+
+                <section class="box space-top">
+                    <div class="box-header">user configurations</div>
+                    <div class="box-body" style="padding: 0;">
+                        <table class="cfg-table">
+                            <thead>
+                                <tr><th>name</th><th>type</th><th>author</th><th>action</th></tr>
+                            </thead>
+                            <tbody id="configTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="authModal" class="modal">
+        <div class="modal-content">
+            <div class="box-header">invite registration <span class="close-btn" onclick="closeModal()">[x]</span></div>
+            <div class="box-body">
+                <form onsubmit="handleRegister(event)">
+                    <input type="text" id="regLogin" placeholder="username" required>
+                    <input type="password" placeholder="password" required>
+                    <input type="text" id="inviteInput" placeholder="invite code" required>
+                    <button type="submit" class="field-btn action-btn" style="width:100%;">[ create account ]</button>
+                </form>
+                <p id="regMessage" style="margin-top:10px; text-align:center; color:#ff4444;"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function trackOnline() {
+            const sessionKey = 'yfap_session_' + Math.random().toString(36).substring(2, 9);
+            localStorage.setItem(sessionKey, Date.now());
+            
+            setInterval(() => { localStorage.setItem(sessionKey, Date.now()); }, 3000);
+            window.addEventListener('beforeunload', () => { localStorage.removeItem(sessionKey); });
+
+            setInterval(() => {
+                let active = 0;
+                const now = Date.now();
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key.startsWith('yfap_session_')) {
+                        if (now - parseInt(localStorage.getItem(key)) < 7000) active++;
+                    }
+                }
+                document.getElementById('onlineCount').innerText = active || 1;
+            }, 2000);
+        }
+        trackOnline();
+
+        let currentUser = localStorage.getItem('yfap_user') || 'guest';
+        let hasSub = localStorage.getItem('yfap_sub') === 'true';
+
+        function checkUserStatus() {
+            const userArea = document.getElementById('userArea');
+            const subActions = document.getElementById('subActions');
+            
+            if (currentUser !== 'guest') {
+                let isAdmin = (currentUser.toLowerCase() === 'angel');
+                userArea.innerHTML = `${isAdmin ? '<span class="badge-admin">admin</span>' : ''}<span class="user-name">${currentUser}</span>`;
+                
+                if (isAdmin) document.getElementById('adminNewsFormBlock').style.display = 'block';
+
+                if (hasSub) {
+                    subActions.innerHTML = `<a href="#" class="btn-download" onclick="alert('Скачивание лоадера началось...')">[ download loader ]</a>`;
+                } else {
+                    subActions.innerHTML = `<button class="btn-buy" onclick="simulatePayment()">[ buy cheat - 6$ ]</button>`;
+                }
+            } else {
+                subActions.innerHTML = `<button class="btn-buy" onclick="openModal()">[ buy cheat - 6$ ]</button>`;
+            }
+        }
+
+        function simulatePayment() {
+            if(currentUser === 'guest') { alert('Сначала зарегистрируйтесь по инвайту!'); openModal(); return; }
+            if(confirm("Вы собираетесь купить подписку за 6$ на 30 дней. Симулировать успешную оплату?")) {
+                localStorage.setItem('yfap_sub', 'true');
+                hasSub = true;
+                checkUserStatus();
+                switchPage(activePage);
+            }
+        }
+
+        let activePage = 'forum';
+        function switchPage(pageId) {
+            activePage = pageId;
+            document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active-page'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            
+            const targetPage = document.getElementById('page-' + pageId);
+            if(targetPage) targetPage.classList.add('active-page');
+            
+            const navBtn = document.getElementById('nav-' + pageId);
+            if(navBtn) navBtn.classList.add('active');
+
+            if(pageId === 'configs') {
+                if(!hasSub) {
+                    document.getElementById('configsLocked').style.display = 'block';
+                    document.getElementById('configsUnlocked').style.display = 'none';
+                } else {
+                    document.getElementById('configsLocked').style.display = 'none';
+                    document.getElementById('configsUnlocked').style.display = 'block';
+                    loadConfigs();
+                }
+            }
+            if(pageId === 'news') loadNews();
+            if(pageId === 'support') loadTickets();
+        }
+
+        function openModal() { document.getElementById('authModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('authModal').style.display = 'none'; }
+
+        function handleRegister(event) {
+            event.preventDefault();
+            const login = document.getElementById('regLogin').value;
+            const invite = document.getElementById('inviteInput').value;
+            const msg = document.getElementById('regMessage');
+            
+            if (invite.startsWith("yfap-")) {
+                localStorage.setItem('yfap_user', login);
+                msg.style.color = "#a2db34"; msg.innerText = "success. reloading...";
+                setTimeout(() => { location.reload(); }, 800);
+            } else {
+                msg.style.color = "#ff4444"; msg.innerText = "invalid invite code.";
+            }
+        }
+
+        function loadChat() {
+            const chat = document.getElementById('chatMessages');
+            const messages = JSON.parse(localStorage.getItem('yfap_chat')) || [
+                {time: "23:31", user: "angel", text: "welcome to yfap.mvm alpha build."}
+            ];
+            chat.innerHTML = messages.map(m => {
+                let isSenderAdmin = (m.user.toLowerCase() === 'angel');
+                return `<div class="chat-line"><span>[${m.time}]</span> ${isSenderAdmin ? '<span class="badge-admin">admin</span> ' : ''}<b>${m.user}</b>: ${m.text}</div>`;
+            }).join('');
+            chat.scrollTop = chat.scrollHeight;
+        }
+        
+        function sendChatMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('chatInput');
+            if(!input.value.trim()) return;
+            const messages = JSON.parse(localStorage.getItem('yfap_chat')) || [];
+            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            messages.push({time: time, user: currentUser, text: input.value});
+            localStorage.setItem('yfap_chat', JSON.stringify(messages));
+            input.value = ''; loadChat();
+        }
+
+        function loadNews() {
+            const container = document.getElementById('newsContainer');
+            const news = JSON.parse(localStorage.getItem('yfap_news')) || [
+                {title: "Alpha release v1.0", text: "Added advanced hitscan logic, optimization patches.", img: ""}
+            ];
+            container.innerHTML = news.map(n => `
+                <div class="news-item">
+                    <h3 style="color:#fff; font-size:12px;">> ${n.title}</h3>
+                    <p style="margin-top:5px; color:#b4b8c4; line-height:1.4;">${n.text}</p>
+                    ${n.img ? `<img src="${n.img}" class="news-img">` : ''}
+                </div>
+            `).join('');
+        }
+        
+        function createNews(event) {
+            event.preventDefault();
+            const title = document.getElementById('newsTitle').value;
+            const text = document.getElementById('newsText').value;
+            const imgFile = document.getElementById('newsImg').files[0];
+            
+            const proceed = (imgBase64 = "") => {
+                const news = JSON.parse(localStorage.getItem('yfap_news')) || [];
+                news.unshift({title, text, img: imgBase64});
+                localStorage.setItem('yfap_news', JSON.stringify(news));
+                loadNews();
+            };
+
+            if(imgFile) {
+                const reader = new FileReader();
+                reader.onloadend = () => proceed(reader.result);
+                reader.readAsDataURL(imgFile);
+            } else proceed();
+        }
+
+        function loadTickets() {
+            const container = document.getElementById('ticketsContainer');
+            const tickets = JSON.parse(localStorage.getItem('yfap_tickets')) || [];
+            if(!tickets.length) { container.innerHTML = '<p style="color:#525666; text-align:center;">No tickets opened.</p>'; return; }
+            container.innerHTML = tickets.map(t => `
+                <div class="ticket-item">
+                    <div class="ticket-meta"><span>Type: ${t.type}</span><span>By: ${t.author}</span></div>
+                    <p style="color:#fff;">${t.desc}</p>
+                </div>
+            `).join('');
+        }
+        
+        function createTicket(event) {
+            event.preventDefault();
+            if(currentUser === 'guest') { alert('Sign in to submit tickets.'); return; }
+            const type = document.getElementById('ticketType').value;
+            const desc = document.getElementById('ticketDesc').value;
+            const tickets = JSON.parse(localStorage.getItem('yfap_tickets')) || [];
+            tickets.unshift({type, desc, author: currentUser});
+            localStorage.setItem('yfap_tickets', JSON.stringify(tickets));
+            document.getElementById('ticketDesc').value = ''; loadTickets();
+        }
+
+        function loadConfigs() {
+            const tableBody = document.getElementById('configTableBody');
+            const configs = JSON.parse(localStorage.getItem('yfap_cfgs')) || [];
+            if(!configs.length) { tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#525666;">No cfgs available.</td></tr>`; return; }
+            tableBody.innerHTML = configs.map(cfg => {
+                let isCfgAdmin = (cfg.author.toLowerCase() === 'angel');
+                return `<tr><td><b>${cfg.name}</b></td><td>${cfg.type}</td><td style="color:#ce3b3b; font-weight:bold;">${isCfgAdmin ? '<span class="badge-admin">admin</span> ' : ''}${cfg.author}</td><td><a href="#" class="btn-link">[ download ]</a></td></tr>`;
+            }).join('');
+        }
+        
+        function uploadConfig(event) {
+            event.preventDefault();
+            const name = document.getElementById('cfgName').value;
+            const type = document.getElementById('cfgType').value;
+            const configs = JSON.parse(localStorage.getItem('yfap_cfgs')) || [];
+            configs.push({ name, type, author: currentUser });
+            localStorage.setItem('yfap_cfgs', JSON.stringify(configs));
+            document.getElementById('configForm').reset(); loadConfigs();
+        }
+
+        checkUserStatus();
+        loadChat();
+    </script>
+</body>
+</html>
